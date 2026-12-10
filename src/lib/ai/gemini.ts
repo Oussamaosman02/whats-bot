@@ -92,6 +92,16 @@ export async function chatComplete(
       throw new AppError(502, "ai_network_error", `Could not reach OpenRouter: ${errInfo(e).message}`, { hint: "Check outbound network access from the server.", cause: e });
     }
     raw = await res.text();
+    // A retired primary model 404s before OpenRouter ever looks at `models` → drop it and go to the next fallback.
+    const chain = body.models as string[] | undefined;
+    if (res.status === 404 && chain && chain.length > 1) {
+      const dead = chain.shift()!;
+      body.model = chain[0];
+      if (chain.length === 1) delete body.models;
+      log.warn({ status: 404, deadModel: dead, next: body.model, body: raw.slice(0, 300), hint: `Model "${dead}" is gone from OpenRouter – update the env var that points to it (GEMINI_MODEL / ASK_MODEL / GEMINI_FALLBACK_MODELS). GET /api/ai/models lists valid ids.` }, "openrouter model unavailable, using fallback");
+      attempt--;
+      continue;
+    }
     const delay = RETRY_DELAYS_MS[attempt - 1];
     if (!(res.status === 429 || res.status >= 500) || delay === undefined) break;
     log.warn({ status: res.status, model, attempt, retryInMs: delay, body: raw.slice(0, 300), hint: "Transient upstream error (Google shared-pool rate limit / 5xx); retrying." }, "openrouter retry");

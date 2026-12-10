@@ -89,7 +89,7 @@ ElevenLabs ◄── /resumen audio, /voz
 * **Why a linked device?** On a number that uses the WhatsApp Business app (coexistence), Meta's Cloud API cannot see groups at all. A linked device sees everything the phone sees.
 * **Why one server?** The WhatsApp connection is a persistent WebSocket, so the app runs as a single long-lived process (Railway, Fly, a VPS). Not serverless.
 * **Session survives redeploys**: credentials are stored in Postgres, so you scan the QR once.
-* **Models**: everything is Gemini through OpenRouter. Summaries and captions use `gemini-2.5-flash-lite` (cheap, good); questions use `gemini-2.5-flash` (better at consolidating hundreds of matches). One summary of 1,500 messages costs well under a cent.
+* **Models**: everything is Gemini through OpenRouter. Summaries and captions use `gemini-2.5-flash-lite` (cheap, good); questions use `gemini-3.5-flash-lite` (better at consolidating hundreds of matches). One summary of 1,500 messages costs well under a cent.
 
 ## Quick start
 
@@ -126,7 +126,7 @@ The Dockerfile builds a standalone Next.js server. Keep **one replica** (`railwa
 |---|---|---|
 | `DATABASE_URL` | Postgres | required |
 | `OPENROUTER_API_KEY` | Gemini access | required for AI |
-| `GEMINI_MODEL` / `ASK_MODEL` / `TRANSCRIBE_MODEL` | Gemini ids for summaries / questions / audio | `google/gemini-2.5-flash-lite` / `google/gemini-2.5-flash` / = `GEMINI_MODEL` |
+| `GEMINI_MODEL` / `ASK_MODEL` / `TRANSCRIBE_MODEL` | Gemini ids for summaries / questions / audio | `google/gemini-2.5-flash-lite` / `google/gemini-3.5-flash-lite` / = `GEMINI_MODEL` |
 | `API_KEY` · `DASHBOARD_PASSWORD` | Bearer key for scripts · password for browsers | open when both empty (dev only) |
 | `BOT_NAME` · `BOT_LANGUAGE` · `BOT_TIMEZONE` · `BOT_COMMAND_PREFIX` | identity | ResumenBot · es · Europe/Madrid · `/` |
 | `ADMIN_PHONES` · `ALERT_PHONE` | who can import / say; who gets outage alerts | – |

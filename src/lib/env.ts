@@ -24,7 +24,7 @@ const schema = z.object({
   OPENROUTER_API_KEY: optionalString,
   GEMINI_MODEL: z.string().default("google/gemini-2.5-flash-lite"),
   /** Comma-separated google/gemini-* ids OpenRouter falls back to when the main model is rate-limited/down. */
-  GEMINI_FALLBACK_MODELS: z.string().default("google/gemini-2.5-flash"),
+  GEMINI_FALLBACK_MODELS: z.string().default("google/gemini-3.5-flash-lite,google/gemini-2.5-flash-lite"),
 
   ZERNIO_API_KEY: optionalString,
   ZERNIO_WHATSAPP_ACCOUNT_ID: optionalString,
@@ -46,8 +46,8 @@ const schema = z.object({
   SUMMARY_MAX_MESSAGES: z.coerce.number().default(1500),
   /** char budget of the transcript sent with a question (≈ chars/4 tokens) */
   ASK_MAX_CHARS: z.coerce.number().default(400_000),
-  /** model for /preguntar: consolidating hundreds of near-duplicate hits needs the stronger 2.5-flash */
-  ASK_MODEL: z.string().default("google/gemini-2.5-flash"),
+  /** model for /preguntar: consolidating hundreds of near-duplicate hits needs a stronger model than flash-lite 2.5 */
+  ASK_MODEL: z.string().default("google/gemini-3.5-flash-lite"),
   ASK_MAX_BULLETS: z.coerce.number().default(14),
   /** @mention assistant mode (groups only) */
   ASSISTANT_ENABLED: z

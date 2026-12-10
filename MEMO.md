@@ -12,7 +12,7 @@ A Telegram-style bot for WhatsApp groups whose main job is to **summarise group 
 | Hosting | **Railway**, one replica, Dockerfile | Baileys needs a persistent WebSocket; Vercel functions cannot hold one. Baileys runs *inside* the Next.js server (`src/instrumentation.ts`), no separate worker. |
 | Session storage | Postgres table `baileys_auth` | Redeploys reconnect without rescanning the QR. |
 | Database | Neon Postgres via Drizzle (`src/lib/db/schema.ts`) | Tables: chats, participants, messages, summaries, read_marks, webhook_events, settings, baileys_auth. `unaccent` extension enabled. |
-| AI | **Gemini only**, via OpenRouter | Summaries/transcription: `google/gemini-2.5-flash-lite` (benchmarked, ~5-6× cheaper than 2.5-flash, equal quality). Questions (`/preguntar`): `google/gemini-2.5-flash` (better at consolidating hundreds of hits). |
+| AI | **Gemini only**, via OpenRouter | Summaries/transcription: `google/gemini-2.5-flash-lite` (benchmarked, ~5-6× cheaper than 2.5-flash, equal quality). Questions (`/preguntar`): `google/gemini-3.5-flash-lite` (2.5-flash was retired from OpenRouter in Dec 2026; better at consolidating hundreds of hits). |
 | Official 1:1 / templates | **Zernio** (Cloud API wrapper) | Inbound webhook + send/template/contact proxies. DM replies via Baileys by default (`DM_TRANSPORT`). |
 | Meta Cloud Groups API (Path A) | Implemented under `/api/cloud/*`, **untested** | Needs a Cloud-API-only OBA number; off until `META_*` vars are set. |
 | Voice out | **ElevenLabs** TTS → Ogg/Opus voice notes | Gemini writes a dedicated "spoken" text (no lists, natural dates) before it is voiced. Two voice ids in env. |
