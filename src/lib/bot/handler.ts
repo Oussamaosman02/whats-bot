@@ -189,7 +189,17 @@ export async function handleInbound(m: NormalizedMessage, raw: WAMessage): Promi
           return;
         }
         const audio = cmd.audio && ttsEnabled();
-        const res = await runQuestion({ chatJid: m.chatJid, question: cmd.question, reqId, spoken: audio });
+        let chatJid = m.chatJid;
+        let question = cmd.question;
+        if (isDm) {
+          // By DM the question is about a group, never about the DM itself.
+          const target = await resolveAskGroup(m, question, reply);
+          if (!target) return;
+          chatJid = target.group.jid;
+          question = target.question;
+          log.info({ reqId, group: chatJid, groupName: target.group.name }, "dm question → group");
+        }
+        const res = await runQuestion({ chatJid, question, reqId, spoken: audio });
         if (audio) await replyVoice(m, res.text, reqId, reply);
         else await reply(res.text);
         return;
@@ -469,6 +479,33 @@ async function resolveGroupArg(m: NormalizedMessage, args: string[], reply: (t: 
     return undefined;
   }
   return { group: pick, rest: args.slice(used) };
+}
+
+/**
+ * /preguntar by DM: pick the group. The question is free text, so only a leading number (`/preguntar 2 …`)
+ * or a leading exact group name selects one; otherwise the only shared group is used, or we ask which.
+ */
+async function resolveAskGroup(m: NormalizedMessage, question: string, reply: (t: string) => Promise<unknown>): Promise<{ group: Chat; question: string } | undefined> {
+  const usage = `*${env().BOT_COMMAND_PREFIX}preguntar <nº o nombre> <pregunta>*`;
+  if (!m.senderJid) return undefined;
+  const groups = await groupsForUser(m.senderJid, m.senderPhone);
+  if (!groups.length) {
+    await reply("No compartimos ningún grupo todavía (o aún no he sincronizado). Añádeme a un grupo y escribe algo en él.");
+    return undefined;
+  }
+  const words = question.trim().split(/\s+/);
+  if (/^\d+$/.test(words[0]) && Number(words[0]) >= 1 && Number(words[0]) <= groups.length && words.length > 1) {
+    return { group: groups[Number(words[0]) - 1], question: words.slice(1).join(" ") };
+  }
+  for (let n = words.length - 1; n > 0; n--) {
+    const needle = words.slice(0, n).join(" ").toLowerCase();
+    const g = groups.find((x) => (x.name ?? "").toLowerCase() === needle);
+    if (g) return { group: g, question: words.slice(n).join(" ") };
+  }
+  if (groups.length === 1) return { group: groups[0], question };
+  const list = groups.map((g, i) => `${i + 1}. ${g.name ?? g.jid}`).join("\n");
+  await reply(`¿Sobre qué grupo? Escribe ${usage}\n\n${list}`);
+  return undefined;
 }
 
 /** WhatsApp group admin (participants snapshot) – by jid or phone, LID-safe. */
