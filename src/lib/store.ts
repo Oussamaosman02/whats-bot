@@ -2,7 +2,7 @@
  * Persistence helpers for chats, participants, messages, summaries and read marks.
  * Every write is idempotent so the same message can arrive from Baileys AND Zernio safely.
  */
-import { and, desc, eq, gt, gte, lt, lte, ne, sql as dsql, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, gte, lt, lte, ne, notInArray, sql as dsql, inArray } from "drizzle-orm";
 import { db, schema } from "./db";
 import type { NormalizedMessage } from "./whatsapp/types";
 import type { GroupSettings, Message, MessageSource, SocialItem, SocialKind } from "./db/schema";
@@ -43,6 +43,27 @@ export async function upsertChat(input: {
       lastMessageAt: input.lastMessageAt,
     })
     .onConflictDoUpdate({ target: schema.chats.jid, set });
+}
+
+/**
+ * After a full group sync: every group WhatsApp did NOT return is one the bot is no longer in (removed while
+ * offline, or another account was linked before). Rows touched since `syncStartedAt` are kept, so a group joined
+ * while the sync was running is not unmarked. Returns the jids that changed.
+ */
+export async function markMissingGroupsAsLeft(currentJids: string[], syncStartedAt: Date): Promise<string[]> {
+  const rows = await db
+    .update(schema.chats)
+    .set({ botIsMember: false, updatedAt: new Date() })
+    .where(
+      and(
+        eq(schema.chats.kind, "group"),
+        eq(schema.chats.botIsMember, true),
+        lt(schema.chats.updatedAt, syncStartedAt),
+        currentJids.length ? notInArray(schema.chats.jid, currentJids) : undefined,
+      ),
+    )
+    .returning({ jid: schema.chats.jid });
+  return rows.map((r) => r.jid);
 }
 
 export async function replaceParticipants(

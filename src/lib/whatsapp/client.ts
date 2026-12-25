@@ -30,7 +30,7 @@ import { usePostgresAuthState } from "./auth-state";
 import { normalizeBaileysMessage } from "./normalize";
 import { isGroupJid, phoneFromJid, toJid } from "./jid";
 import type { NormalizedMessage, WhatsAppStatus, ConnectionStatus } from "./types";
-import { markParticipants, replaceParticipants, saveMessage, setMediaDescription, setMessageTranscript, setSetting, upsertChat } from "../store";
+import { markMissingGroupsAsLeft, markParticipants, replaceParticipants, saveMessage, setMediaDescription, setMessageTranscript, setSetting, upsertChat } from "../store";
 import { captionSticker, describeMedia, type MediaKind } from "../ai/vision";
 import { getSticker, setStickerCaption, upsertSticker } from "../store";
 import { createHash } from "node:crypto";
@@ -681,7 +681,9 @@ class WhatsAppClient {
     const all = await sock.groupFetchAllParticipating();
     const list = Object.values(all);
     for (const g of list) await this.rememberGroup(g);
-    log.info({ groups: list.length, ms: Date.now() - t0 }, "groups synced from WhatsApp");
+    const left = await markMissingGroupsAsLeft(list.map((g) => g.id), new Date(t0));
+    for (const jid of left) this.groupCache.delete(jid);
+    log.info({ groups: list.length, markedAsLeft: left.length, ms: Date.now() - t0 }, "groups synced from WhatsApp");
     return list;
   }
 
