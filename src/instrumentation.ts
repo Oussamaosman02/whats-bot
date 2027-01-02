@@ -23,7 +23,7 @@ export async function register() {
 
     if (e.WHATSAPP_AUTOSTART) {
       const { whatsapp } = await import("./lib/whatsapp/client");
-      whatsapp.start().catch((err) => log.error({ err: errInfo(err), hint: "WhatsApp failed to start. Check DATABASE_URL (auth state lives in Postgres) and the stack above." }, "whatsapp autostart failed"));
+      void whatsapp.startWithRetry(); // logs, retries with backoff and alerts on failure
     } else {
       log.info("WHATSAPP_AUTOSTART=false → call POST /api/whatsapp/connect to start");
     }

@@ -135,6 +135,23 @@ class WhatsAppClient {
     return this.starting;
   }
 
+  /**
+   * start() that never gives up: a failure before the socket exists (e.g. Postgres not reachable yet after a
+   * host reboot) emits no "close" event, so it must be retried here with the same backoff + outage alert.
+   */
+  async startWithRetry(): Promise<void> {
+    try {
+      await this.start();
+    } catch (e) {
+      const err = errInfo(e);
+      this.lastError = `start failed: ${err.message}`;
+      this.lastErrorHint = "WhatsApp could not start; retrying with backoff. Check DATABASE_URL and that Postgres is up (auth state lives there).";
+      log.error({ err, hint: this.lastErrorHint }, "whatsapp start failed");
+      this.setStatus("disconnected");
+      if (!this.stopRequested) this.scheduleReconnect();
+    }
+  }
+
   private async connect() {
     this.setStatus("connecting");
     const { state, saveCreds, clear } = await usePostgresAuthState();
@@ -446,10 +463,7 @@ class WhatsAppClient {
     }
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
-      void this.start().catch((e) => {
-        log.error({ err: errInfo(e), hint: "Reconnect failed; will retry with backoff." }, "reconnect failed");
-        this.scheduleReconnect();
-      });
+      void this.startWithRetry();
     }, delay);
   }
 
